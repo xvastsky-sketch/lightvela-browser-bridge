@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<style>
+body{font-family:system-ui,sans-serif;margin:14px;font-size:14px;color:#1a1a1a}
+h2{font-size:16px;margin:0 0 10px} label{display:block;margin:10px 0 4px;color:#555}
+input{width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px}
+button{margin-top:12px;padding:9px 14px;border:0;border-radius:8px;background:#6c4cf1;color:#fff;cursor:pointer}
+button.ghost{background:#eee;color:#222}
+#status{margin:10px 0;padding:8px;border-radius:8px;background:#f4f4f6}
+#logs{font-size:12px;color:#666;white-space:pre-wrap;max-height:220px;overflow:auto}
+.row{display:flex;gap:8px}.row button{flex:1}
+</style></head><body>
+<h2>LightVela 浏览器桥</h2>
+<div class="row" style="margin-bottom:10px">
+  <button id="tabChat">对话</button>
+  <button class="ghost" id="tabSettings">设置</button>
+</div>
+<div id="chatView">
+  <iframe id="chatFrame" src="https://lightvela.ai/agents/chat"
+    style="width:100%;height:70vh;border:1px solid #ddd;border-radius:10px"></iframe>
+  <button class="ghost" id="openChat2" style="width:100%">对话打不开？在新标签页打开 Web Chat</button>
+</div>
+<div id="settingsView" style="display:none">
+<div id="status">状态：未连接</div>
+<label>版本</label>
+<select id="region" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px">
+  <option value="lightvela.ai">国际版 lightvela.ai</option>
+  <option value="lightvela.com">国内版 lightvela.com</option>
+</select>
+<label>LightVela 账号（仅本地保存，用于标识）</label>
+<input id="account" placeholder="你的 LightVela 登录邮箱">
+<label>Bot 名称</label>
+<input id="bot" placeholder="赚钱机器">
+<div class="row">
+  <button class="ghost" id="openLogin">打开 LightVela 登录</button>
+  <button class="ghost" id="openChat">打开 Web Chat</button>
+</div>
+<label>本地中转地址</label>
+<input id="relayUrl" placeholder="http://127.0.0.1:8765">
+<label>配对 Token（与中转程序一致）</label>
+<input id="token" type="password" placeholder="自己设一串随机字符">
+<label>域名黑名单（逗号分隔，命中拒绝操作）</label>
+<input id="blacklist">
+<div class="row">
+  <button id="save">保存并连接</button>
+  <button class="ghost" id="toggle">暂停</button>
+</div>
+<label>最近指令</label>
+<div id="logs"></div>
+</div>
+<script src="panel.js"></script>
+</body></html>
