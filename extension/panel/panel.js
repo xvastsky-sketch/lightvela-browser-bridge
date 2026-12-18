@@ -13,7 +13,7 @@ async function load() {
     $("blacklist").value = (d.blacklist||["bank","pay","alipay","wechat","wallet"]).join(",");
   }
   $("toggle").textContent = d.enabled === false ? "恢复" : "暂停";
-  $("status").textContent = "状态：" + (d.enabled === false ? "已暂停"
+  $("status").className = d.connected && d.enabled!==false ? "on" : ""; $("status").textContent = "状态：" + (d.enabled === false ? "已暂停"
     : d.connected ? "已连接中转，等待 Bot 指令" : "未连接（检查中转是否运行、Token 是否一致）");
   $("logs").textContent = (d.logs||[]).slice(-12)
     .map(l => new Date(l.t).toLocaleTimeString() + "  " + l.msg).join("\n");
@@ -36,9 +36,9 @@ $("openChat").onclick = () => chrome.tabs.create({url: "https://" + $("region").
 load(); setInterval(load, 2000);
 
 $("tabChat").onclick = () => { $("chatView").style.display=""; $("settingsView").style.display="none";
-  $("tabChat").className=""; $("tabSettings").className="ghost"; };
+  $("tabChat").className="on"; $("tabSettings").className=""; };
 $("tabSettings").onclick = () => { $("chatView").style.display="none"; $("settingsView").style.display="";
-  $("tabSettings").className=""; $("tabChat").className="ghost"; };
+  $("tabSettings").className="on"; $("tabChat").className=""; };
 $("openChat2").onclick = () => chrome.tabs.create({url: "https://" + $("region").value + "/agents/chat"});
 
 function applyRegion() {
