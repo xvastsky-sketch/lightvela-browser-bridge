@@ -49,6 +49,60 @@ const SNAPSHOT_JS = `(() => {
           text: document.body.innerText.slice(0, 6000), elements: els};
 })()`;
 
+
+// --- Visible operation overlay: animated cursor + highlight box, like Muse ---
+const OVERLAY_JS = (x, y, w, h, label) => `(() => {
+  let cur = document.getElementById('lvb-cursor');
+  if (!cur) {
+    cur = document.createElement('div'); cur.id = 'lvb-cursor';
+    cur.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 2 L20 12 L12 13 L9 21 Z" fill="#6c4cf1" stroke="#fff" stroke-width="1.6"/></svg>';
+    cur.style.cssText = 'position:fixed;left:60px;top:60px;z-index:2147483647;pointer-events:none;transition:left .55s cubic-bezier(.3,.7,.3,1),top .55s cubic-bezier(.3,.7,.3,1);filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))';
+    document.body.appendChild(cur);
+  }
+  let box = document.getElementById('lvb-box');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'lvb-box';
+    box.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;border:2.5px solid #6c4cf1;border-radius:10px;box-shadow:0 0 0 4px rgba(108,76,241,.18);transition:all .55s cubic-bezier(.3,.7,.3,1)';
+    document.body.appendChild(box);
+  }
+  let chip = document.getElementById('lvb-chip');
+  if (!chip) {
+    chip = document.createElement('div'); chip.id = 'lvb-chip';
+    chip.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;background:#6c4cf1;color:#fff;font:600 12px system-ui;padding:4px 10px;border-radius:999px;transition:all .55s;white-space:nowrap';
+    document.body.appendChild(chip);
+  }
+  chip.textContent = ${JSON.stringify("LightVela 正在操作")};
+  box.style.left = (${x}-4)+'px'; box.style.top = (${y}-4)+'px';
+  box.style.width = (${w}+8)+'px'; box.style.height = (${h}+8)+'px';
+  chip.style.left = Math.max(8, ${x}-4)+'px'; chip.style.top = Math.max(8, ${y}-32)+'px';
+  requestAnimationFrame(() => { cur.style.left = (${x}+${w}/2)+'px'; cur.style.top = (${y}+${h}/2)+'px'; });
+  clearTimeout(window.__lvbHide);
+  window.__lvbHide = setTimeout(() => {
+    ['lvb-cursor','lvb-box','lvb-chip'].forEach(id => document.getElementById(id)?.remove());
+  }, 2600);
+  return 'shown';
+})()`;
+
+async function showOverlay(tabId, rect) {
+  if (!rect) return;
+  try { await evalJs(tabId, OVERLAY_JS(rect.x, rect.y, rect.w, rect.h)); } catch(e) {}
+  await new Promise(r => setTimeout(r, 650));
+}
+async function rectOf(tabId, findJs) {
+  return evalJs(tabId, `(() => { const e = ${findJs}; if (!e) return null;
+    e.scrollIntoView({block:'center'});
+    const r = e.getBoundingClientRect();
+    return {x: r.left, y: r.top, w: r.width, h: r.height}; })()`);
+}
+let botGroupId = null;
+async function groupTab(tabId) {
+  try {
+    botGroupId = await chrome.tabs.group(botGroupId
+      ? {tabIds: tabId, groupId: botGroupId} : {tabIds: tabId});
+    await chrome.tabGroups.update(botGroupId, {title: "LightVela", color: "purple"});
+  } catch(e) { botGroupId = null; }
+}
+
 async function exec(cmd) {
   const c = await cfg();
   const p = cmd.params || {};
@@ -60,6 +114,7 @@ async function exec(cmd) {
     case "tabs.open": {
       if (blocked(p.url||"", c.blacklist)) throw new Error("domain blacklisted");
       const t = await chrome.tabs.create({url: p.url});
+      await groupTab(t.id);
       return {id: t.id, url: p.url};
     }
     case "tabs.close": await chrome.tabs.remove(p.tabId); return {closed: p.tabId};
@@ -67,6 +122,7 @@ async function exec(cmd) {
     case "navigate": {
       if (blocked(p.url||"", c.blacklist)) throw new Error("domain blacklisted");
       const t = p.tabId ? await chrome.tabs.get(p.tabId) : await activeTab();
+      await groupTab(t.id);
       await chrome.tabs.update(t.id, {url: p.url});
       return {id: t.id, url: p.url};
     }
@@ -77,6 +133,11 @@ async function exec(cmd) {
     }
     case "click": {
       const t = p.tabId ? await chrome.tabs.get(p.tabId) : await activeTab();
+      await groupTab(t.id);
+      const find = p.selector
+        ? `document.querySelector(${JSON.stringify(p.selector)})`
+        : `[...document.querySelectorAll('a,button,[role=button]')].find(x=>(x.innerText||'').trim().includes(${JSON.stringify(p.text||"")}))`;
+      await showOverlay(t.id, await rectOf(t.id, find));
       const js = p.selector
         ? `document.querySelector(${JSON.stringify(p.selector)})?.click(), 'clicked'`
         : `(()=>{const e=[...document.querySelectorAll('a,button,[role=button]')]
@@ -86,6 +147,9 @@ async function exec(cmd) {
     }
     case "type": {
       const t = p.tabId ? await chrome.tabs.get(p.tabId) : await activeTab();
+      await groupTab(t.id);
+      if (p.selector) await showOverlay(t.id,
+        await rectOf(t.id, `document.querySelector(${JSON.stringify(p.selector)})`));
       if (p.selector) await evalJs(t.id,
         `document.querySelector(${JSON.stringify(p.selector)})?.focus(), 'focused'`);
       await cdp(t.id, "Input.insertText", {text: p.text||""});
