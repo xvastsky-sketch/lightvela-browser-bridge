@@ -67,16 +67,19 @@ func main() {
 	loadConfig()
 	mux := http.NewServeMux()
 	pairUntil := time.Now().Add(10 * time.Minute)
+	paired := false
 	mux.HandleFunc("/pair", func(w http.ResponseWriter, r *http.Request) {
 		// Local pairing: only within 10 minutes of exe start, only from
 		// loopback, so the extension can fetch the token without copying.
-		if time.Now().After(pairUntil) {
+		if paired || time.Now().After(pairUntil) {
 			w.WriteHeader(410)
 			w.Write([]byte(`{"error":"pairing window closed, restart exe"}`))
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Access-Control-Allow-Origin", "*")
+		paired = true
+		fmt.Println(time.Now().Format("15:04:05"), "插件已自动配对，配对窗口关闭")
 		fmt.Fprintf(w, `{"token":%q}`, cfg.Token)
 	})
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
