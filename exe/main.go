@@ -53,7 +53,7 @@ func loadConfig() {
 		fmt.Println("已生成新的强 Token 并保存到 bridge-config.json")
 	}
 	fmt.Println("Token:", cfg.Token)
-	fmt.Println("插件侧边栏点「自动配对」即可读取 Token（启动后 10 分钟内），不用复制。")
+	fmt.Println("把这个 Token 填进插件侧边栏和 LightVela 技能（只填一次）。")
 }
 
 func auth(w http.ResponseWriter, r *http.Request) bool {
@@ -68,22 +68,6 @@ func auth(w http.ResponseWriter, r *http.Request) bool {
 func main() {
 	loadConfig()
 	mux := http.NewServeMux()
-	pairUntil := time.Now().Add(10 * time.Minute)
-	paired := false
-	mux.HandleFunc("/pair", func(w http.ResponseWriter, r *http.Request) {
-		// Local pairing: only within 10 minutes of exe start, only from
-		// loopback, so the extension can fetch the token without copying.
-		if paired || time.Now().After(pairUntil) {
-			w.WriteHeader(410)
-			w.Write([]byte(`{"error":"pairing window closed, restart exe"}`))
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		paired = true
-		fmt.Println(time.Now().Format("15:04:05"), "插件已自动配对，配对窗口关闭")
-		fmt.Fprintf(w, `{"token":%q}`, cfg.Token)
-	})
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write([]byte(`{"ok":true}`))

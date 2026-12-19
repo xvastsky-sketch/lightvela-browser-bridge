@@ -49,13 +49,3 @@ $("region").onchange = async () => {
   applyRegion();
 };
 
-$("pair").onclick = async () => {
-  try {
-    const base = ($("relayUrl").value.trim() || "http://127.0.0.1:8765").replace(/\/$/,"");
-    const r = await fetch(base + "/pair");
-    if (!r.ok) throw new Error("配对窗口已关，重启 exe 再试");
-    const d = await r.json();
-    $("token").value = d.token;
-    $("save").click();
-  } catch(e) { $("status").textContent = "状态：自动配对失败（" + e.message + "）"; }
-};
