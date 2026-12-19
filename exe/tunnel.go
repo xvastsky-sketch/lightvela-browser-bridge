@@ -42,6 +42,19 @@ func startTunnel(port int) {
 			fmt.Println("cloudflared 下载完成")
 		}
 	}
+	if cfg.TunnelToken != "" && cfg.PublicURL != "" {
+		skill := fmt.Sprintf(skillTemplate, cfg.PublicURL, cfg.Token)
+		out := filepath.Join(dir, "lightvela-skill-ready.md")
+		os.WriteFile(out, []byte(skill), 0600)
+		fmt.Println("固定隧道模式:", cfg.PublicURL, "（技能文件地址永久不变，只发一次）")
+		cmd := exec.Command(bin, "tunnel", "run", "--token", cfg.TunnelToken)
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		if err := cmd.Run(); err != nil {
+			fmt.Println("固定隧道退出:", err)
+		}
+		return
+	}
 	cmd := exec.Command(bin, "tunnel", "--url", fmt.Sprintf("http://127.0.0.1:%d", port))
 	stderr, _ := cmd.StderrPipe()
 	if err := cmd.Start(); err != nil {

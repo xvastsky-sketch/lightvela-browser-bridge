@@ -16,8 +16,10 @@ import (
 )
 
 type Config struct {
-	Token string `json:"token"`
-	Port  int    `json:"port"`
+	Token       string `json:"token"`
+	Port        int    `json:"port"`
+	TunnelToken string `json:"tunnelToken,omitempty"` // named tunnel: fixed URL
+	PublicURL   string `json:"publicUrl,omitempty"`   // e.g. https://bridge.example.com
 }
 
 type Cmd struct {
