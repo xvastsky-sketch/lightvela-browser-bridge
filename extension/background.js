@@ -103,9 +103,26 @@ async function groupTab(tabId) {
   } catch(e) { botGroupId = null; }
 }
 
+
+async function showBanner(tabId, text) {
+  try { await evalJs(tabId, `(() => {
+    let chip = document.getElementById('lvb-chip');
+    if (!chip) { chip = document.createElement('div'); chip.id='lvb-chip';
+      chip.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:#6c4cf1;color:#fff;font:600 12.5px system-ui;padding:6px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(108,76,241,.4)';
+      document.body.appendChild(chip); }
+    chip.textContent = JSON.stringify('LightVela 正在操作 · ' + text);
+    clearTimeout(window.__lvbHide);
+    window.__lvbHide = setTimeout(()=>document.getElementById('lvb-chip')?.remove(), 2600);
+    return 'shown'; })()`); } catch(e) {}
+}
+
 async function exec(cmd) {
   const c = await cfg();
   const p = cmd.params || {};
+  if (["snapshot","navigate","scroll","screenshot"].includes(cmd.action)) {
+    try { const t = p.tabId ? await chrome.tabs.get(p.tabId) : await activeTab();
+      await groupTab(t.id); await showBanner(t.id, cmd.action); } catch(e) {}
+  }
   switch (cmd.action) {
     case "tabs.list": {
       const tabs = await chrome.tabs.query({});
